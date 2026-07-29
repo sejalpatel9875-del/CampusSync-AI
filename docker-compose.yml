@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  # 1. MySQL 8.0 Relational Data Store
+  mysql:
+    image: mysql:8.0
+    container_name: campussync-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password_2026
+      MYSQL_DATABASE: campussync_db
+      MYSQL_USER: campus_user
+      MYSQL_PASSWORD: campus_password_2026
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - campussync-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. Node.js Express REST API Gateway
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: campussync-backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      JWT_SECRET: super_secret_jwt_key_campus_sync_2026
+      CLIENT_URL: http://localhost:5173
+    ports:
+      - "5000:5000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - campussync-net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:5000/api/v1/health').then(r => r.ok ? process.exit(0) : process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # 3. React 18 SPA Frontend Client
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: campussync-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    networks:
+      - campussync-net
+
+  # 4. Nginx Reverse Proxy & Load Balancer
+  nginx:
+    image: nginx:alpine
+    container_name: campussync-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - campussync-net
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  campussync-net:
+    driver: bridge

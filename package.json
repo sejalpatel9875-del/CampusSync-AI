@@ -1,0 +1,11 @@
+{
+  "name": "campussync-ai-monorepo",
+  "version": "1.0.0",
+  "description": "CampusSync AI Smart College Management & Collaboration Platform",
+  "private": true,
+  "scripts": {
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "build:client": "cd client && npm run build"
+  }
+}

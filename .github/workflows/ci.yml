@@ -1,0 +1,48 @@
+name: CampusSync AI CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Node.js 24.x
+        uses: actions/setup-node@v3
+        with:
+          node-version: 24.x
+
+      - name: Install Server Dependencies
+        run: |
+          cd server
+          npm ci
+
+      - name: Verify Backend REST API Server Syntax
+        run: |
+          cd server
+          node --check src/server.js
+
+  frontend-test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Node.js 24.x
+        uses: actions/setup-node@v3
+        with:
+          node-version: 24.x
+
+      - name: Install Client Dependencies
+        run: |
+          cd client
+          npm ci
+
+      - name: Build Vite React SPA Client
+        run: |
+          cd client
+          npm run build
